@@ -309,6 +309,12 @@ COPY --from=python_builder --chown=${USERNAME}:${USERNAME} /agent-server /agent-
 
 # The whole Node/frontend side of the image, straight from the AMD64 stage.
 COPY --from=canvas_source /opt/agent-canvas /opt/agent-canvas
+# feature-policy.mjs (agent-canvas >= 1.52) statically imports ../config/features.json
+# relative to itself, i.e. /opt/config/features.json — upstream's own Dockerfile
+# COPYs it there from config/. This image does not build FROM the canvas image,
+# so it has to be taken from the AMD64 stage too, or static-server.mjs dies at
+# startup with ERR_MODULE_NOT_FOUND and the container crash-loops.
+COPY --from=canvas_source /opt/config/features.json /opt/config/features.json
 
 # LC_ALL/LANG must be a UTF-8 locale or tmux rewrites the UTF-8 separator
 # characters libtmux parses its formats with, and the bash tool breaks.
